@@ -11,6 +11,12 @@
  */
 function doGet(e) {
   try {
+    var expected = PropertiesService.getScriptProperties().getProperty('GAS_TOKEN');
+    var given = (e && e.parameter && e.parameter.token) ? e.parameter.token : '';
+    if (!expected || given !== expected) {
+      return createJsonResponse({ error: 'unauthorized' });
+    }
+
     var action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
 
     var result;
@@ -138,7 +144,6 @@ function handleGetMonthly() {
 
 /**
  * JSON 응답 TextOutput을 생성한다
- * CORS 대응을 위해 ContentService 사용
  * @param {Object} data
  * @returns {TextOutput}
  */

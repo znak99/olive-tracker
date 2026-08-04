@@ -1,24 +1,38 @@
 // ========================================
-// services/api.ts — GAS API 호출 함수
+// services/api.ts — 동일 오리진 API 호출 함수
 // ========================================
 
-import { API_BASE_URL } from '../constants';
 import type { SummaryData, Transaction, MonthlyTotal, NotificationItem } from '../types';
+import { clearAppToken, getAppToken } from './token';
+
+/** 인증 실패를 호출부에서 구분하기 위한 오류 */
+export class UnauthorizedError extends Error {
+  constructor() {
+    super('unauthorized');
+    this.name = 'UnauthorizedError';
+  }
+}
 
 /**
- * GAS JSON API를 호출하고 응답을 파싱한다
+ * 동일 오리진 JSON API를 호출하고 응답을 파싱한다
  * @param action - API 액션명
  * @param params - 추가 쿼리 파라미터
  */
 async function fetchApi<T>(action: string, params: Record<string, string> = {}): Promise<T> {
-  const url = new URL(API_BASE_URL);
-  url.searchParams.set('action', action);
+  const url = new URL(`/api/${action}`, window.location.origin);
 
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, value);
   }
 
-  const response = await fetch(url.toString());
+  const response = await fetch(url.toString(), {
+    headers: { 'X-Olive-Token': getAppToken() ?? '' },
+  });
+
+  if (response.status === 401) {
+    clearAppToken();
+    throw new UnauthorizedError();
+  }
 
   if (!response.ok) {
     throw new Error(`API 오류: ${response.status}`);
@@ -26,7 +40,7 @@ async function fetchApi<T>(action: string, params: Record<string, string> = {}):
 
   const data = await response.json();
 
-  // GAS 에러 응답 처리
+  // 게이트웨이 또는 GAS 에러 응답 처리
   if (data && data.error) {
     throw new Error(data.error);
   }
@@ -41,7 +55,7 @@ export async function fetchSummary(): Promise<SummaryData> {
 
 /** 특정 월의 거래 내역 조회 */
 export async function fetchTransactions(month: string): Promise<Transaction[]> {
-  return fetchApi<Transaction[]>('transactions', { month });
+  return fetchApi<Transaction[]>('transactions', month ? { month } : {});
 }
 
 /** 전체 월별 합산 조회 */

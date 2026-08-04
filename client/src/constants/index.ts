@@ -2,9 +2,6 @@
 // constants/index.ts — 디자인 토큰, 앱 상수
 // ========================================
 
-/** GAS Web App 배포 URL — 배포 후 실제 URL로 교체 필요 */
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-
 /** 카드 종류별 뱃지 색상 */
 export const CARD_COLORS: Record<string, string> = {
   GENERAL: '#9ca3af',

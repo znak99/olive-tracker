@@ -5,10 +5,12 @@
 
 import { useState, useEffect } from 'react';
 import type { TabId } from '../types';
+import type { Translations } from '../i18n/types';
 import { useLang } from '../hooks/useLang';
 import { useApi } from '../hooks/useApi';
 import { useNotifications } from '../hooks/useNotifications';
-import { fetchSummary, fetchTransactions, fetchMonthly } from '../services/api';
+import { fetchSummary, fetchTransactions, fetchMonthly, UnauthorizedError } from '../services/api';
+import { absorbTokenFromUrl, getAppToken, setAppToken } from '../services/token';
 
 import Header from '../components/layout/Header';
 import TabBar from '../components/layout/TabBar';
@@ -16,10 +18,47 @@ import AmbientOrbs from '../components/layout/AmbientOrbs';
 import HomeTab from '../components/home/HomeTab';
 import ListTab from '../components/list/ListTab';
 import ChartTab from '../components/chart/ChartTab';
+import TokenGate from '../components/auth/TokenGate';
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>('home');
   const { t, toggleLang } = useLang();
+  const [auth, setAuth] = useState(() => {
+    absorbTokenFromUrl();
+    return { token: getAppToken(), invalid: false };
+  });
+
+  const handleTokenSubmit = (token: string) => {
+    setAppToken(token);
+    setAuth({ token, invalid: false });
+  };
+
+  if (!auth.token) {
+    return (
+      <div style={shellStyle}>
+        <AmbientOrbs />
+        <TokenGate invalid={auth.invalid} onSubmit={handleTokenSubmit} />
+      </div>
+    );
+  }
+
+  return (
+    <AuthenticatedApp
+      t={t}
+      toggleLang={toggleLang}
+      onUnauthorized={() => setAuth({ token: null, invalid: true })}
+    />
+  );
+}
+
+interface AuthenticatedAppProps {
+  t: Translations;
+  toggleLang: () => void;
+  onUnauthorized: () => void;
+}
+
+/** 인증된 경우에만 API 호출과 앱 본문을 활성화한다 */
+function AuthenticatedApp({ t, toggleLang, onUnauthorized }: AuthenticatedAppProps) {
+  const [tab, setTab] = useState<TabId>('home');
 
   // 알림 폴링 활성화 (60초 간격)
   useNotifications();
@@ -35,6 +74,13 @@ export default function App() {
   const summaryApi = useApi(fetchSummary, []);
   const txApi = useApi(() => fetchTransactions(''), []);
   const monthlyApi = useApi(fetchMonthly, []);
+
+  useEffect(() => {
+    const errors = [summaryApi.errorMessage, txApi.errorMessage, monthlyApi.errorMessage];
+    if (errors.includes(new UnauthorizedError().message)) {
+      onUnauthorized();
+    }
+  }, [summaryApi.errorMessage, txApi.errorMessage, monthlyApi.errorMessage, onUnauthorized]);
 
   // 최초 로딩 완료 여부 (한 번이라도 데이터를 받으면 true)
   const [initialLoaded, setInitialLoaded] = useState(false);

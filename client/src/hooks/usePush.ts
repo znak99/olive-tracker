@@ -3,7 +3,8 @@
 // ========================================
 
 import { useState, useCallback } from 'react';
-import { API_BASE_URL, VAPID_PUBLIC_KEY } from '../constants';
+import { VAPID_PUBLIC_KEY } from '../constants';
+import { getAppToken } from '../services/token';
 
 interface PushState {
   isSubscribed: boolean;
@@ -47,13 +48,15 @@ export function usePush(): PushState & { subscribe: () => Promise<void> } {
   return { isSubscribed, isSupported, subscribe };
 }
 
-/** 구독 정보를 GAS에 전송 */
+/** 구독 정보를 동일 오리진 게이트웨이에 전송 */
 async function sendSubscriptionToServer(subscription: PushSubscription): Promise<void> {
-  await fetch(API_BASE_URL, {
+  await fetch('/api/push/subscribe', {
     method: 'POST',
-    headers: { 'Content-Type': 'text/plain' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Olive-Token': getAppToken() ?? '',
+    },
     body: JSON.stringify({
-      action: 'subscribe',
       subscription: subscription.toJSON(),
     }),
   });
