@@ -49,24 +49,27 @@ function calculateMonthlyStats(data, yyyyMM) {
   var lastTxnDate = '';
   var lastTxnStore = '';
   var lastTxnAmount = 0;
+  var lastKey = '';
 
   for (var i = 0; i < data.length; i++) {
     var row = data[i];
     var amount = Number(row[2]);
-    var isDeclined = (row[6] === true || row[6] === 'TRUE' || row[6] === true);
 
     // 승인거절 건은 합산에서 제외
-    if (isDeclined) {
+    if (toBool(row[6])) {
       continue;
     }
 
     totalAmount += amount;
     transactionCount++;
 
-    // 마지막 거래 정보 (배열 순서가 시간순이면 마지막이 최신)
-    lastTxnDate = String(row[0]);
-    lastTxnStore = String(row[1]);
-    lastTxnAmount = amount;
+    var isoDate = toIsoTxnDate(row[0]);
+    if (isoDate >= lastKey) {          // 동률 시 뒤쪽 행 우선
+      lastKey = isoDate;
+      lastTxnDate = isoDate;
+      lastTxnStore = String(row[1]);
+      lastTxnAmount = amount;
+    }
   }
 
   var daysInMonth = getDaysInMonth(yyyyMM);
@@ -105,10 +108,8 @@ function refreshTotalForMonth(yyyyMM) {
   var totalAmount = 0;
 
   for (var i = 0; i < data.length; i++) {
-    var isDeclined = (data[i][6] === true || data[i][6] === 'TRUE');
-
     // 승인거절 건 제외
-    if (isDeclined) {
+    if (toBool(data[i][6])) {
       continue;
     }
 

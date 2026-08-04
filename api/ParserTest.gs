@@ -25,7 +25,10 @@ function runAllTests() {
     testNonPayment3_PaymentNotice_General,
     testDeclined1_General,
     testAmountParsing,
-    testCardTypeParsing
+    testCardTypeParsing,
+    testToIsoTxnDate,
+    testToBool,
+    testStoreNormalizationApplied
   ];
 
   for (var i = 0; i < tests.length; i++) {
@@ -73,7 +76,7 @@ function testPaymentPattern1_Refund_General() {
   var txs = parseTransactions(body);
   assertEqual(txs.length, 1, '거래 수');
   assertEqual(txs[0].date, '2025/12/31', '날짜');
-  assertEqual(txs[0].store, 'ＳＱ＊アップクジョン', '이용처');
+  assertEqual(txs[0].store, 'SQ*アップクジョン', '이용처');
   assertEqual(txs[0].amount, -5800, '금액');
   assertEqual(txs[0].cardType, CARD_TYPE_GENERAL, '카드');
   assertEqual(txs[0].isDeclined, false, '승인거절');
@@ -111,7 +114,7 @@ function testPaymentPattern3_Purchase_Gold_WithTime() {
   var txs = parseTransactions(body);
   assertEqual(txs.length, 1, '거래 수');
   assertEqual(txs[0].date, '2026/04/13 11:41', '날짜+시간');
-  assertEqual(txs[0].store, 'セブン−イレブン', '이용처');
+  assertEqual(txs[0].store, 'セブン-イレブン', '이용처');
   assertEqual(txs[0].amount, 1409, '금액');
   assertEqual(txs[0].cardType, CARD_TYPE_GOLD, '카드');
   assertEqual(txs[0].parseStatus, PARSE_STATUS_OK, '파싱상태');
@@ -253,4 +256,35 @@ function testCardTypeParsing() {
   assertEqual(parseCardType('Ｏｌｉｖｅ　ゴールド／クレジット'), CARD_TYPE_GOLD, 'GOLD');
   assertEqual(parseCardType('Ｏｌｉｖｅ  ゴールド会員'), CARD_TYPE_GOLD, 'GOLD 회원');
   assertEqual(parseCardType('何もない本文'), CARD_TYPE_GENERAL, '기본값 一般');
+}
+
+/** 날짜 정규화 */
+function testToIsoTxnDate() {
+  assertEqual(toIsoTxnDate('2026/08/02 18:04'), '2026-08-02T18:04:00+09:00', '시각 포함');
+  assertEqual(toIsoTxnDate('2026/07/19'), '2026-07-19T00:00:00+09:00', '시각 없음');
+  assertEqual(toIsoTxnDate('2026/07/05 1:39'), '2026-07-05T01:39:00+09:00', '한 자리 시각');
+  assertEqual(toIsoTxnDate(''), '', '빈 값');
+  assertEqual(toIsoTxnDate('알 수 없음'), '알 수 없음', '파싱 불가 시 원본');
+}
+
+/** boolean 정규화 */
+function testToBool() {
+  assertEqual(toBool(true), true, 'boolean true');
+  assertEqual(toBool('TRUE'), true, '문자열 TRUE');
+  assertEqual(toBool('true'), true, '소문자 true');
+  assertEqual(toBool(false), false, 'boolean false');
+  assertEqual(toBool(''), false, '빈 값');
+}
+
+/** 점포명 정규화가 저장값에 반영되는지 */
+function testStoreNormalizationApplied() {
+  var body = 'ご利用カード：Ｏｌｉｖｅ　ゴールド／クレジット\n'
+    + '◇利用日：2026/07/19\n'
+    + '◇利用先：ＡＭＡＺＯＮ．ＣＯ．ＪＰ\n'
+    + '◇利用取引：返品\n'
+    + '◇利用金額：-2,871円\n';
+
+  var txs = parseTransactions(body);
+  assertEqual(txs.length, 1, '거래 수');
+  assertEqual(txs[0].store, 'AMAZON.CO.JP', '전각 → 반각 저장');
 }

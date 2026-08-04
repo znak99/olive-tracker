@@ -104,3 +104,52 @@ function fullWidthToHalf(str) {
     .replace(/！/g, '!')  // 전각 느낌표
     .replace(/／/g, '/'); // 전각 슬래시
 }
+
+/**
+ * 거래 날짜 값을 ISO 8601(JST) 문자열로 정규화한다.
+ * Sheets가 Date 객체로 자동 변환한 값과 원본 문자열을 모두 처리한다.
+ * "2026/08/02 18:04" → "2026-08-02T18:04:00+09:00"
+ * "2026/07/19"       → "2026-07-19T00:00:00+09:00"
+ * @param {Date|string} value
+ * @returns {string} 정규화 실패 시 원본 문자열
+ */
+function toIsoTxnDate(value) {
+  if (value instanceof Date) {
+    return Utilities.formatDate(value, 'Asia/Tokyo', "yyyy-MM-dd'T'HH:mm:ss'+09:00'");
+  }
+
+  var s = String(value == null ? '' : value).trim();
+  if (!s) {
+    return '';
+  }
+
+  var m = s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})(?:\s+(\d{1,2}):(\d{1,2}))?$/);
+  if (!m) {
+    return s;
+  }
+
+  return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3])
+    + 'T' + pad2(m[4] || 0) + ':' + pad2(m[5] || 0) + ':00+09:00';
+}
+
+/**
+ * 한 자리 수를 두 자리로 채운다
+ * @param {number|string} n
+ * @returns {string}
+ */
+function pad2(n) {
+  return ('0' + n).slice(-2);
+}
+
+/**
+ * is_declined 열의 값을 boolean으로 정규화한다.
+ * 시트는 boolean, 'TRUE', 'true', 빈 값 등을 섞어 반환할 수 있다.
+ * @param {any} value
+ * @returns {boolean}
+ */
+function toBool(value) {
+  if (value === true) {
+    return true;
+  }
+  return String(value).toUpperCase() === 'TRUE';
+}

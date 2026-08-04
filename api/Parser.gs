@@ -103,7 +103,7 @@ function parseTransactions(body) {
 
     transactions.push({
       date: rawDate,
-      store: rawStore,
+      store: normalizedStore,
       amount: amount,
       cardType: cardType,
       parseStatus: parseStatus,

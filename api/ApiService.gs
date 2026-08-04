@@ -75,7 +75,6 @@ function handleGetTransactions(month) {
   }
 
   var sheet = getSheet(month);
-
   if (!sheet) {
     return [];
   }
@@ -84,15 +83,30 @@ function handleGetTransactions(month) {
   var transactions = [];
 
   for (var i = 0; i < data.length; i++) {
+    var mailId = String(data[i][4]);
     transactions.push({
-      date: data[i][0],
-      store: data[i][1],
-      amount: data[i][2],
-      cardType: data[i][3],
-      mailId: data[i][4],
-      parseStatus: data[i][5],
-      isDeclined: data[i][6]
+      id: mailId + '#' + (i + 2),
+      date: toIsoTxnDate(data[i][0]),
+      store: String(data[i][1]),
+      amount: Number(data[i][2]),
+      cardType: String(data[i][3]),
+      mailId: mailId,
+      parseStatus: String(data[i][5]),
+      isDeclined: toBool(data[i][6]),
+      rowIndex: i + 2
     });
+  }
+
+  // 날짜 내림차순. 동률이면 나중에 기록된 행이 앞으로 온다.
+  transactions.sort(function (a, b) {
+    if (a.date !== b.date) {
+      return a.date < b.date ? 1 : -1;
+    }
+    return b.rowIndex - a.rowIndex;
+  });
+
+  for (var k = 0; k < transactions.length; k++) {
+    delete transactions[k].rowIndex;
   }
 
   return transactions;
