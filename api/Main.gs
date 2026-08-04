@@ -3,48 +3,58 @@
 // ========================================
 
 /**
- * 자동 실행 진입점 (5분 간격 트리거)
- * Gmail에서 미처리 이용통지 메일을 검색하여 파싱 → 기록 → 갱신
+ * 자동 실행 진입점 (1분 간격 트리거)
+ * Gmail에서 이용통지 메일을 검색하여 파싱 → 기록 → 갱신
  */
 function autoSync() {
   var startTime = new Date();
+  var startEpochSec = Math.floor(startTime.getTime() / 1000);
 
   try {
-    // 1단계: Gmail 검색
-    var searchStart = new Date();
     var threads = searchNewMailThreads();
+
+    // 무실행 사이클: 로그를 남기지 않고 즉시 종료한다.
+    // 1분 트리거에서 매 회 Sheets 쓰기를 하면 일일 실행시간 쿼터(90분)를 압박한다.
+    if (threads.length === 0) {
+      markSyncSuccess(startEpochSec);
+      return;
+    }
+
+    var searchStart = new Date();
     var messages = extractMessagesFromThreads(threads);
     writeLog('SEARCH', 'Found ' + threads.length + ' threads, ' + messages.length + ' messages', getElapsedMs(searchStart));
 
     if (messages.length === 0) {
+      markSyncSuccess(startEpochSec);
       return;
     }
 
-    // 2단계: 파싱 + 기록
     var result = processMessages(messages);
-
-    // 3단계: 처리 완료 라벨 부착
     markThreadsAsParsed(threads);
 
-    // 4단계: summary / total 갱신
     refreshSummary();
     refreshTotalForMonth(getCurrentYearMonth());
 
-    // 5단계: 오래된 로그 삭제
-    var cleanupStart = new Date();
-    var deletedLogs = cleanupOldLogs();
-    if (deletedLogs > 0) {
-      writeLog('CLEANUP', 'Deleted ' + deletedLogs + ' rows older than ' + LOG_RETENTION_DAYS + ' days', getElapsedMs(cleanupStart));
-    }
-
-    // 6단계: 푸시 알림 (Phase 4에서 실제 구현)
     sendPushForNewTransactions(result.newTransactions);
 
+    markSyncSuccess(startEpochSec);
     writeLog('SYNC_COMPLETE', 'auto: ' + result.newCount + ' new, ' + result.skipCount + ' skip', getElapsedMs(startTime));
 
   } catch (e) {
+    // 커서를 갱신하지 않는다 → 다음 실행에서 같은 구간을 재시도한다
     writeLog('ERROR', 'autoSync: ' + e.message, getElapsedMs(startTime));
     throw e;
+  }
+}
+
+/**
+ * 일 1회 유지보수 트리거 진입점
+ */
+function dailyMaintenance() {
+  var start = new Date();
+  var deleted = cleanupOldLogs();
+  if (deleted > 0) {
+    writeLog('CLEANUP', 'Deleted ' + deleted + ' rows older than ' + LOG_RETENTION_DAYS + ' days', getElapsedMs(start));
   }
 }
 
@@ -244,25 +254,22 @@ function syncCurrentMonth() {
 // ========================================
 
 /**
- * autoSync를 5분 간격으로 실행하는 트리거를 등록한다
- * 중복 등록 방지를 위해 기존 트리거를 먼저 확인
+ * autoSync와 dailyMaintenance 트리거를 등록한다
+ * 중복 등록 방지를 위해 기존 트리거를 먼저 제거한다
  */
 function setupTrigger() {
-  // 기존 autoSync 트리거 제거
   var triggers = ScriptApp.getProjectTriggers();
   for (var i = 0; i < triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'autoSync') {
+    var fn = triggers[i].getHandlerFunction();
+    if (fn === 'autoSync' || fn === 'dailyMaintenance') {
       ScriptApp.deleteTrigger(triggers[i]);
     }
   }
 
-  // 5분 간격 트리거 신규 등록
-  ScriptApp.newTrigger('autoSync')
-    .timeBased()
-    .everyMinutes(5)
-    .create();
+  ScriptApp.newTrigger('autoSync').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('dailyMaintenance').timeBased().everyDays(1).atHour(4).create();
 
-  writeLog('SETUP', 'autoSync trigger registered (every 5 min)', 0);
+  writeLog('SETUP', 'Triggers registered (autoSync 1min, dailyMaintenance daily 04:00)', 0);
 }
 
 /**

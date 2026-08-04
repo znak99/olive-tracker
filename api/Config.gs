@@ -4,9 +4,14 @@
 
 // --- Gmail 검색 설정 ---
 const GMAIL_SENDER = 'vpass.ne.jp';
-const GMAIL_SEARCH_QUERY_AUTO = 'from:vpass.ne.jp subject:(ご利用のお知らせ OR ご利用明細のお知らせ) -label:parsed newer_than:1h';
+const GMAIL_SEARCH_SUBJECT = 'subject:(ご利用のお知らせ OR ご利用明細のお知らせ)';
 const GMAIL_SEARCH_MAX_THREADS = 50;
 const GMAIL_PARSED_LABEL_NAME = 'parsed';
+
+// 검색 시작점을 과거로 당기는 안전 마진 (초). 중복은 mail_id로 걸러진다.
+const GMAIL_SEARCH_OVERLAP_SEC = 600;         // 10분
+// 커서가 없거나 너무 오래되었을 때의 최대 소급 범위 (초)
+const GMAIL_SEARCH_MAX_LOOKBACK_SEC = 7 * 24 * 60 * 60;   // 7일
 
 // --- Sheets 시트명 ---
 const SHEET_SUMMARY = 'summary';
@@ -46,7 +51,6 @@ const PARSE_STATUS_PARTIAL = 'PARTIAL';
 
 // --- manualSync 안전장치 ---
 const MANUAL_SYNC_MAX_MONTHS_AGO = 12;
-const MANUAL_SYNC_EXECUTION_LIMIT_MS = 5 * 60 * 1000; // 5분
 
 // --- 무시해야 할 메일 패턴 (본문에 포함 시) ---
 const SKIP_PATTERN_CUMULATIVE = 'ご利用累計金額到達日';

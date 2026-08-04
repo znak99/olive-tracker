@@ -3,12 +3,35 @@
 // ========================================
 
 /**
- * 자동 실행용: 최근 미처리 이용통지 메일 스레드를 검색한다
- * parsed 라벨이 없고, 최근 1시간 이내 메일만 대상
+ * 자동 실행용: 마지막 성공 동기화 시각 이후의 메일 스레드를 검색한다.
+ * -label:parsed 는 스레드 단위로만 동작해 누락을 유발하므로 사용하지 않는다.
+ * 중복 방지는 processMessages 의 mail_id 캐시가 담당한다.
  * @returns {GmailThread[]}
  */
 function searchNewMailThreads() {
-  return GmailApp.search(GMAIL_SEARCH_QUERY_AUTO, 0, GMAIL_SEARCH_MAX_THREADS);
+  var nowSec = Math.floor(new Date().getTime() / 1000);
+  var raw = PropertiesService.getScriptProperties().getProperty('last_sync_epoch');
+  var since = raw ? parseInt(raw, 10) : (nowSec - GMAIL_SEARCH_MAX_LOOKBACK_SEC);
+
+  since = since - GMAIL_SEARCH_OVERLAP_SEC;
+
+  var floor = nowSec - GMAIL_SEARCH_MAX_LOOKBACK_SEC;
+  if (since < floor) {
+    since = floor;
+  }
+
+  var query = 'from:' + GMAIL_SENDER + ' ' + GMAIL_SEARCH_SUBJECT + ' after:' + since;
+  return GmailApp.search(query, 0, GMAIL_SEARCH_MAX_THREADS);
+}
+
+/**
+ * 동기화 성공 시각을 커서로 기록한다.
+ * 실행 도중 도착한 메일이 누락되지 않도록 "실행 시작 시각"을 저장한다.
+ * @param {number} startEpochSec
+ */
+function markSyncSuccess(startEpochSec) {
+  PropertiesService.getScriptProperties()
+    .setProperty('last_sync_epoch', String(startEpochSec));
 }
 
 /**
