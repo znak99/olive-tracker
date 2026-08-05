@@ -73,13 +73,6 @@ function AuthenticatedApp({ t, toggleLang, onUnauthorized }: AuthenticatedAppPro
   // 알림 폴링 활성화 (60초 간격)
   useNotifications();
 
-  // 최초 마운트 시 알림 권한 요청
-  useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission();
-    }
-  }, []);
-
   // 요약과 월별 합계 API 데이터 페칭
   const summaryApi = useApi(fetchSummary, []);
   const monthlyApi = useApi(fetchMonthly, []);

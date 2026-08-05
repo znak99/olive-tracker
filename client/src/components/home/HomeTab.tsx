@@ -9,6 +9,7 @@ import HeroCard from './HeroCard';
 import StatsRow from './StatsRow';
 import RecentList from './RecentList';
 import MonthlyChart from '../chart/MonthlyChart';
+import PushSetupCard from './PushSetupCard';
 
 interface HomeTabProps {
   summary: SummaryData | null;
@@ -34,6 +35,8 @@ export default function HomeTab({
 }: HomeTabProps) {
   return (
     <div>
+      <PushSetupCard t={t} />
+
       {(summary || summaryLoading) ? (
         <>
           <div className="fade-up">
