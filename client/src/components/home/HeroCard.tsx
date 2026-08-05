@@ -3,10 +3,12 @@
 // ========================================
 
 import GlassCard from '../common/GlassCard';
+import Skeleton from '../common/Skeleton';
 import type { SummaryData } from '../../types';
 
 interface HeroCardProps {
-  summary: SummaryData;
+  summary: SummaryData | null;
+  isLoading: boolean;
   labels: {
     thisMonth: string;
     projected: string;
@@ -17,17 +19,22 @@ interface HeroCardProps {
 }
 
 /** 총 사용금액 + 월말 예상 / 일평균 / 남은 일수 3분할 */
-export default function HeroCard({ summary, labels }: HeroCardProps) {
+export default function HeroCard({ summary, isLoading, labels }: HeroCardProps) {
+  const showSkeleton = summary === null && isLoading;
   const stats = [
-    { label: labels.projected, value: `¥${summary.projected_month_total.toLocaleString()}` },
-    { label: labels.dailyAvg, value: `¥${summary.daily_average.toLocaleString()}` },
-    { label: labels.remaining, value: `${summary.days_remaining}${labels.dayUnit}` },
+    { label: labels.projected, value: summary ? `¥${summary.projected_month_total.toLocaleString()}` : '' },
+    { label: labels.dailyAvg, value: summary ? `¥${summary.daily_average.toLocaleString()}` : '' },
+    { label: labels.remaining, value: summary ? `${summary.days_remaining}${labels.dayUnit}` : '' },
   ];
 
   return (
     <GlassCard glow style={{ padding: '26px 22px 22px', marginBottom: 10 }}>
       <p style={labelStyle}>{labels.thisMonth}</p>
-      <span style={amountStyle}>¥{summary.total_amount.toLocaleString()}</span>
+      {showSkeleton ? (
+        <Skeleton height={40} width="72%" radius={10} />
+      ) : (
+        <span style={amountStyle}>¥{summary?.total_amount.toLocaleString()}</span>
+      )}
 
       <div style={statsGridStyle}>
         {stats.map((item, i) => (
@@ -37,7 +44,11 @@ export default function HeroCard({ summary, labels }: HeroCardProps) {
             borderLeft: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none',
           }}>
             <p style={statLabelStyle}>{item.label}</p>
-            <p style={statValueStyle}>{item.value}</p>
+            {showSkeleton ? (
+              <Skeleton height={14} width="68%" style={{ margin: '0 auto' }} />
+            ) : (
+              <p style={statValueStyle}>{item.value}</p>
+            )}
           </div>
         ))}
       </div>

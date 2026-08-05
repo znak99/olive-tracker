@@ -8,10 +8,11 @@ import GlassCard from '../common/GlassCard';
 interface TokenGateProps {
   invalid: boolean;
   onSubmit: (token: string) => void;
+  labels: { prompt: string; invalid: string };
 }
 
 /** 토큰이 없거나 인증에 실패했을 때 앱 본문 대신 표시한다 */
-export default function TokenGate({ invalid, onSubmit }: TokenGateProps) {
+export default function TokenGate({ invalid, onSubmit, labels }: TokenGateProps) {
   const [token, setToken] = useState('');
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -25,7 +26,7 @@ export default function TokenGate({ invalid, onSubmit }: TokenGateProps) {
       <GlassCard glow style={cardStyle}>
         <div style={logoStyle}>◆</div>
         <h1 style={titleStyle}>Olive Tracker</h1>
-        <p style={promptStyle}>접속 토큰을 입력하세요</p>
+        <p style={promptStyle}>{labels.prompt}</p>
 
         <form onSubmit={handleSubmit}>
           <input
@@ -33,14 +34,14 @@ export default function TokenGate({ invalid, onSubmit }: TokenGateProps) {
             value={token}
             onChange={(event) => setToken(event.target.value)}
             placeholder="Access token"
-            aria-label="접속 토큰"
+            aria-label={labels.prompt}
             autoComplete="current-password"
             autoCapitalize="none"
             spellCheck={false}
             autoFocus
             style={inputStyle}
           />
-          {invalid && <p style={errorStyle}>토큰이 올바르지 않습니다</p>}
+          {invalid && <p style={errorStyle}>{labels.invalid}</p>}
           <button type="submit" disabled={!token.trim()} style={buttonStyle}>
             접속
           </button>

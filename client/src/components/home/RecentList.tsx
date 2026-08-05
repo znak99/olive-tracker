@@ -4,18 +4,21 @@
 
 import GlassCard from '../common/GlassCard';
 import TransactionRow from '../common/TransactionRow';
+import Skeleton from '../common/Skeleton';
 import { RECENT_TRANSACTION_COUNT } from '../../constants';
 import type { Transaction } from '../../types';
 
 interface RecentListProps {
   transactions: Transaction[];
+  isLoading: boolean;
   onViewAll: () => void;
   labels: { recentTx: string; viewAll: string; declined: string };
 }
 
 /** 최근 거래 5건을 표시하고, 전체보기 링크로 내역 탭 이동 */
-export default function RecentList({ transactions, onViewAll, labels }: RecentListProps) {
+export default function RecentList({ transactions, isLoading, onViewAll, labels }: RecentListProps) {
   const recent = transactions.slice(0, RECENT_TRANSACTION_COUNT);
+  const showSkeleton = recent.length === 0 && isLoading;
 
   return (
     <div>
@@ -25,10 +28,13 @@ export default function RecentList({ transactions, onViewAll, labels }: RecentLi
       </div>
 
       <GlassCard style={{ padding: '4px 16px' }}>
-        {recent.map((tx, i) => (
-          <TransactionRow key={tx.mailId + i} tx={tx} declinedLabel={labels.declined} />
+        {showSkeleton && Array.from({ length: RECENT_TRANSACTION_COUNT }, (_, index) => (
+          <Skeleton key={index} height={61} radius={10} style={{ margin: '4px 0' }} />
         ))}
-        {recent.length === 0 && (
+        {recent.map((tx) => (
+          <TransactionRow key={tx.id} tx={tx} declinedLabel={labels.declined} />
+        ))}
+        {!showSkeleton && recent.length === 0 && (
           <p style={{ textAlign: 'center', padding: 24, color: 'rgba(255,255,255,0.15)' }}>—</p>
         )}
       </GlassCard>

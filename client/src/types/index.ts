@@ -18,6 +18,7 @@ export interface SummaryData {
 
 /** GAS transactions API 응답의 각 항목 */
 export interface Transaction {
+  id: string;
   date: string;
   store: string;
   amount: number;

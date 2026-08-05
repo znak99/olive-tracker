@@ -3,15 +3,18 @@
 // ========================================
 
 import GlassCard from '../common/GlassCard';
+import Skeleton from '../common/Skeleton';
 
 interface StatsRowProps {
-  transactionCount: number;
-  lastUpdated: string;
+  transactionCount: number | null;
+  lastUpdated: string | null;
+  isLoading: boolean;
   labels: { txCount: string; count: string; lastUpdate: string };
 }
 
 /** 거래 건수와 마지막 업데이트 시각을 가로 2분할로 표시 */
-export default function StatsRow({ transactionCount, lastUpdated, labels }: StatsRowProps) {
+export default function StatsRow({ transactionCount, lastUpdated, isLoading, labels }: StatsRowProps) {
+  const showSkeleton = transactionCount === null && lastUpdated === null && isLoading;
   // ISO 8601 또는 기타 날짜 형식 → "2026.04.13 14:32" 로 변환
   const d = new Date(String(lastUpdated));
   const displayTime = isNaN(d.getTime())
@@ -26,15 +29,17 @@ export default function StatsRow({ transactionCount, lastUpdated, labels }: Stat
     <div style={{ display: 'flex', gap: 8, marginBottom: 22 }}>
       <GlassCard style={{ flex: 1, padding: '13px 15px' }}>
         <p style={labelStyle}>{labels.txCount}</p>
-        <p style={{ fontSize: 22, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>
-          {transactionCount}
-          <span style={unitStyle}>{labels.count}</span>
-        </p>
+        {showSkeleton ? <Skeleton height={26} width="62%" /> : (
+          <p style={{ fontSize: 22, fontWeight: 700, color: 'rgba(255,255,255,0.85)' }}>
+            {transactionCount}
+            <span style={unitStyle}>{labels.count}</span>
+          </p>
+        )}
       </GlassCard>
 
       <GlassCard style={{ flex: 2, padding: '13px 15px' }}>
         <p style={labelStyle}>{labels.lastUpdate}</p>
-        <p style={monoStyle}>{displayTime}</p>
+        {showSkeleton ? <Skeleton height={18} width="86%" /> : <p style={monoStyle}>{displayTime}</p>}
       </GlassCard>
     </div>
   );

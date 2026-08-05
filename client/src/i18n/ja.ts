@@ -33,6 +33,12 @@ const ja: Translations = {
   retry: 'リトライ',
   noData: 'データなし',
   now: 'NOW',
+  selectMonth: '月を選択',
+  tokenPrompt: 'アクセストークンを入力してください',
+  tokenInvalid: 'トークンが正しくありません',
+  enableNotifications: '通知をオンにする',
+  notificationsEnabled: '通知はオンです',
+  installPrompt: 'ホーム画面に追加してからご利用ください',
 };
 
 export default ja;

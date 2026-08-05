@@ -7,16 +7,22 @@ import type { Transaction } from '../../types';
 import type { Translations } from '../../i18n/types';
 import GlassCard from '../common/GlassCard';
 import TransactionRow from '../common/TransactionRow';
+import Skeleton from '../common/Skeleton';
 import SearchBar from './SearchBar';
 
 interface ListTabProps {
   transactions: Transaction[];
+  months: string[];
+  selectedMonth: string;
+  isLoading: boolean;
+  onMonthChange: (month: string) => void;
   t: Translations;
 }
 
 /** 내역 탭: 검색바 + 요약 + 전체 거래 리스트 */
-export default function ListTab({ transactions, t }: ListTabProps) {
+export default function ListTab({ transactions, months, selectedMonth, isLoading, onMonthChange, t }: ListTabProps) {
   const [search, setSearch] = useState('');
+  const showSkeleton = transactions.length === 0 && isLoading;
 
   // 이용처명으로 실시간 필터링
   const filtered = useMemo(() => {
@@ -36,6 +42,15 @@ export default function ListTab({ transactions, t }: ListTabProps) {
     <div className="fade-up">
       <h2 style={titleStyle}>{t.allTx}</h2>
 
+      <label style={monthLabelStyle}>
+        <span>{t.selectMonth}</span>
+        <select value={selectedMonth} onChange={(event) => onMonthChange(event.target.value)} style={monthSelectStyle}>
+          {months.map((month) => (
+            <option key={month} value={month}>{formatMonth(month)}</option>
+          ))}
+        </select>
+      </label>
+
       <SearchBar value={search} onChange={setSearch} placeholder={t.searchPlaceholder} />
 
       <GlassCard style={{ padding: '8px 14px', marginBottom: 12 }}>
@@ -46,11 +61,15 @@ export default function ListTab({ transactions, t }: ListTabProps) {
       </GlassCard>
 
       <GlassCard style={{ padding: '4px 16px' }}>
-        {filtered.length === 0 ? (
+        {showSkeleton ? (
+          Array.from({ length: 8 }, (_, index) => (
+            <Skeleton key={index} height={61} radius={10} style={{ margin: '4px 0' }} />
+          ))
+        ) : filtered.length === 0 ? (
           <p style={emptyStyle}>{search ? t.noResults : t.noData}</p>
         ) : (
-          filtered.map((tx, i) => (
-            <TransactionRow key={tx.mailId + i} tx={tx} declinedLabel={t.declined} />
+          filtered.map((tx) => (
+            <TransactionRow key={tx.id} tx={tx} declinedLabel={t.declined} />
           ))
         )}
       </GlassCard>
@@ -58,6 +77,20 @@ export default function ListTab({ transactions, t }: ListTabProps) {
   );
 }
 
+/** yyyyMM 값을 선택기에 표시할 yyyy.MM 형식으로 변환한다 */
+function formatMonth(month: string): string {
+  return month.length === 6 ? month.slice(0, 4) + '.' + month.slice(4) : month;
+}
+
 const titleStyle: React.CSSProperties = { fontSize: 17, fontWeight: 700, marginBottom: 14, color: 'rgba(255,255,255,0.85)' };
+const monthLabelStyle: React.CSSProperties = {
+  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+  marginBottom: 10, color: 'rgba(255,255,255,0.35)', fontSize: 12,
+};
+const monthSelectStyle: React.CSSProperties = {
+  minWidth: 118, padding: '8px 28px 8px 12px', borderRadius: 10,
+  border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.04)',
+  color: 'rgba(255,255,255,0.75)', fontFamily: "'DM Mono', monospace", fontSize: 12,
+};
 const totalStyle: React.CSSProperties = { color: 'rgba(255,255,255,0.5)', fontFamily: "'DM Mono', monospace", fontWeight: 600 };
 const emptyStyle: React.CSSProperties = { textAlign: 'center', padding: 36, color: 'rgba(255,255,255,0.15)' };

@@ -3,8 +3,8 @@
 // 탭 라우팅, 데이터 페칭, 레이아웃 조합
 // ========================================
 
-import { useState, useEffect } from 'react';
-import type { TabId } from '../types';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import type { TabId, Transaction } from '../types';
 import type { Translations } from '../i18n/types';
 import { useLang } from '../hooks/useLang';
 import { useApi } from '../hooks/useApi';
@@ -19,6 +19,7 @@ import HomeTab from '../components/home/HomeTab';
 import ListTab from '../components/list/ListTab';
 import ChartTab from '../components/chart/ChartTab';
 import TokenGate from '../components/auth/TokenGate';
+import { MONTH_SELECTOR_COUNT } from '../constants';
 
 export default function App() {
   const { t, toggleLang } = useLang();
@@ -36,7 +37,11 @@ export default function App() {
     return (
       <div style={shellStyle}>
         <AmbientOrbs />
-        <TokenGate invalid={auth.invalid} onSubmit={handleTokenSubmit} />
+        <TokenGate
+          invalid={auth.invalid}
+          onSubmit={handleTokenSubmit}
+          labels={{ prompt: t.tokenPrompt, invalid: t.tokenInvalid }}
+        />
       </div>
     );
   }
@@ -59,6 +64,11 @@ interface AuthenticatedAppProps {
 /** 인증된 경우에만 API 호출과 앱 본문을 활성화한다 */
 function AuthenticatedApp({ t, toggleLang, onUnauthorized }: AuthenticatedAppProps) {
   const [tab, setTab] = useState<TabId>('home');
+  const initialMonth = useRef(getCurrentJstYearMonth());
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth.current);
+  const hasSelectedMonth = useRef(false);
+  const transactionCache = useRef<Record<string, Transaction[]>>({});
+  const forceSelectedRefresh = useRef(false);
 
   // 알림 폴링 활성화 (60초 간격)
   useNotifications();
@@ -70,51 +80,108 @@ function AuthenticatedApp({ t, toggleLang, onUnauthorized }: AuthenticatedAppPro
     }
   }, []);
 
-  // API 데이터 페칭
+  // 요약과 월별 합계 API 데이터 페칭
   const summaryApi = useApi(fetchSummary, []);
-  const txApi = useApi(() => fetchTransactions(''), []);
   const monthlyApi = useApi(fetchMonthly, []);
 
+  const currentMonth = String(summaryApi.data?.current_month || initialMonth.current);
+
+  // 홈 탭은 항상 당월 거래를 조회하고 캐시에 저장한다.
+  const homeTxApi = useApi(async () => {
+    const data = await fetchTransactions(currentMonth);
+    transactionCache.current[currentMonth] = data;
+    return { month: currentMonth, data };
+  }, [currentMonth]);
+
+  // 내역 탭은 선택한 월만 조회한다. 캐시된 월은 다시 요청하지 않는다.
+  const selectedTxApi = useApi(async () => {
+    if (selectedMonth === currentMonth) {
+      return { month: selectedMonth, data: transactionCache.current[selectedMonth] || [] };
+    }
+
+    const cached = transactionCache.current[selectedMonth];
+    if (cached && !forceSelectedRefresh.current) {
+      return { month: selectedMonth, data: cached };
+    }
+
+    forceSelectedRefresh.current = false;
+    const data = await fetchTransactions(selectedMonth);
+    transactionCache.current[selectedMonth] = data;
+    return { month: selectedMonth, data };
+  }, [selectedMonth, currentMonth]);
+
   useEffect(() => {
-    const errors = [summaryApi.errorMessage, txApi.errorMessage, monthlyApi.errorMessage];
+    if (!hasSelectedMonth.current && selectedMonth !== currentMonth) {
+      setSelectedMonth(currentMonth);
+    }
+  }, [currentMonth, selectedMonth]);
+
+  useEffect(() => {
+    const errors = [
+      summaryApi.errorMessage,
+      homeTxApi.errorMessage,
+      selectedTxApi.errorMessage,
+      monthlyApi.errorMessage,
+    ];
     if (errors.includes(new UnauthorizedError().message)) {
       onUnauthorized();
     }
-  }, [summaryApi.errorMessage, txApi.errorMessage, monthlyApi.errorMessage, onUnauthorized]);
+  }, [
+    summaryApi.errorMessage,
+    homeTxApi.errorMessage,
+    selectedTxApi.errorMessage,
+    monthlyApi.errorMessage,
+    onUnauthorized,
+  ]);
 
-  // 최초 로딩 완료 여부 (한 번이라도 데이터를 받으면 true)
-  const [initialLoaded, setInitialLoaded] = useState(false);
-  const isLoading = summaryApi.isLoading || txApi.isLoading || monthlyApi.isLoading;
+  const monthly = monthlyApi.data || [];
+  const monthOptions = useMemo(() => {
+    const months = monthly.map((item) => String(item.month));
+    return Array.from(new Set(months))
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, MONTH_SELECTOR_COUNT);
+  }, [monthly]);
 
-  useEffect(() => {
-    if (!isLoading && !initialLoaded) {
-      setInitialLoaded(true);
-    }
-  }, [isLoading, initialLoaded]);
+  const homeTransactions = transactionCache.current[currentMonth]
+    || (homeTxApi.data?.month === currentMonth ? homeTxApi.data.data : []);
+  const selectedTransactions = selectedMonth === currentMonth
+    ? homeTransactions
+    : transactionCache.current[selectedMonth]
+      || (selectedTxApi.data?.month === selectedMonth ? selectedTxApi.data.data : []);
+
+  const selectedTransactionsLoading = selectedMonth === currentMonth
+    ? homeTxApi.isLoading
+    : selectedTxApi.isLoading;
+  const isRefreshing = summaryApi.isLoading
+    || homeTxApi.isLoading
+    || monthlyApi.isLoading
+    || (selectedMonth !== currentMonth && selectedTxApi.isLoading);
 
   /** 새로고침: 모든 API 재호출 */
   const handleRefresh = () => {
     summaryApi.refetch();
-    txApi.refetch();
+    homeTxApi.refetch();
     monthlyApi.refetch();
+    if (selectedMonth !== currentMonth) {
+      forceSelectedRefresh.current = true;
+      selectedTxApi.refetch();
+    }
+  };
+
+  const handleMonthChange = (month: string) => {
+    hasSelectedMonth.current = true;
+    setSelectedMonth(month);
   };
 
   return (
     <div style={shellStyle}>
       <AmbientOrbs />
 
-      {/* 최초 로딩 오버레이 — 데이터 도착 전까지 표시 */}
-      {!initialLoaded && (
-        <div className="loading-overlay">
-          <div className="loading-spinner" />
-          <p className="loading-text">{t.loading}</p>
-        </div>
-      )}
-
       <div style={{ position: 'relative', zIndex: 1 }}>
         <Header
           onRefresh={handleRefresh}
           onToggleLang={toggleLang}
+          isRefreshing={isRefreshing}
           labels={{ appName: t.appName, refresh: t.refresh, langToggle: t.langToggle }}
         />
 
@@ -122,21 +189,30 @@ function AuthenticatedApp({ t, toggleLang, onUnauthorized }: AuthenticatedAppPro
           {tab === 'home' && (
             <HomeTab
               summary={summaryApi.data}
-              transactions={txApi.data || []}
-              monthly={monthlyApi.data || []}
-              isLoading={isLoading}
+              transactions={homeTransactions}
+              monthly={monthly}
+              summaryLoading={summaryApi.isLoading}
+              transactionsLoading={homeTxApi.isLoading}
+              monthlyLoading={monthlyApi.isLoading}
               onViewAll={() => setTab('list')}
               t={t}
             />
           )}
           {tab === 'list' && (
-            <ListTab transactions={txApi.data || []} t={t} />
+            <ListTab
+              transactions={selectedTransactions}
+              months={monthOptions}
+              selectedMonth={selectedMonth}
+              isLoading={selectedTransactionsLoading}
+              onMonthChange={handleMonthChange}
+              t={t}
+            />
           )}
           {tab === 'chart' && (
             <ChartTab
-              monthly={monthlyApi.data || []}
+              monthly={monthly}
               currentMonth={summaryApi.data?.current_month || ''}
-              isLoading={isLoading}
+              isLoading={monthlyApi.isLoading}
               t={t}
             />
           )}
@@ -161,3 +237,15 @@ const contentStyle: React.CSSProperties = {
   padding: '0 16px 110px',
   minHeight: 'calc(100vh - 130px)',
 };
+
+/** Asia/Tokyo 기준 현재 yyyyMM을 반환한다 */
+function getCurrentJstYearMonth(): string {
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: 'Asia/Tokyo',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(new Date());
+  const year = parts.find((part) => part.type === 'year')?.value || '';
+  const month = parts.find((part) => part.type === 'month')?.value || '';
+  return year + month;
+}

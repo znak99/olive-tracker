@@ -29,7 +29,7 @@ export function useApi<T>(
       setState({ data, isLoading: false, hasError: false, errorMessage: '' });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
-      setState({ data: null, isLoading: false, hasError: true, errorMessage: message });
+      setState((prev) => ({ ...prev, isLoading: false, hasError: true, errorMessage: message }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);

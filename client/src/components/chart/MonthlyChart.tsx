@@ -4,14 +4,20 @@
 
 import type { MonthlyTotal } from '../../types';
 import { MONTHLY_CHART_COUNT } from '../../constants';
+import Skeleton from '../common/Skeleton';
 
 interface MonthlyChartProps {
   data: MonthlyTotal[];
+  isLoading?: boolean;
   labels: { monthlyTrend: string; average: string };
 }
 
 /** 최근 N개월의 월별 사용금액을 바 차트로 표시 */
-export default function MonthlyChart({ data, labels }: MonthlyChartProps) {
+export default function MonthlyChart({ data, isLoading = false, labels }: MonthlyChartProps) {
+  if (data.length === 0 && isLoading) {
+    return <Skeleton height={210} radius={12} />;
+  }
+
   // 최근 N개월만 표시
   const recent = data.slice(-MONTHLY_CHART_COUNT);
   const maxVal = Math.max(...recent.map((d) => Math.abs(d.totalAmount)), 1);

@@ -33,6 +33,12 @@ const ko: Translations = {
   retry: '다시 시도',
   noData: '데이터 없음',
   now: 'NOW',
+  selectMonth: '월 선택',
+  tokenPrompt: '접속 토큰을 입력하세요',
+  tokenInvalid: '토큰이 올바르지 않습니다',
+  enableNotifications: '알림 켜기',
+  notificationsEnabled: '알림이 켜져 있습니다',
+  installPrompt: '홈 화면에 추가한 뒤 사용해 주세요',
 };
 
 export default ko;

@@ -18,10 +18,18 @@ interface ChartTabProps {
 /** 추이 탭: 월별 바 차트 + 월별 상세 리스트 */
 export default function ChartTab({ monthly, currentMonth, isLoading, t }: ChartTabProps) {
   if (monthly.length === 0) {
+    if (isLoading) {
+      return (
+        <GlassCard style={{ padding: 20 }}>
+          <MonthlyChart data={monthly} isLoading labels={{ monthlyTrend: t.monthlyTrend, average: t.average }} />
+        </GlassCard>
+      );
+    }
+
     return (
       <GlassCard style={{ padding: '40px 20px', textAlign: 'center' }}>
         <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}>
-          {isLoading ? t.loading : t.noData}
+          {t.noData}
         </p>
       </GlassCard>
     );
@@ -30,7 +38,7 @@ export default function ChartTab({ monthly, currentMonth, isLoading, t }: ChartT
   return (
     <div className="fade-up">
       <GlassCard style={{ padding: 20, marginBottom: 14 }}>
-        <MonthlyChart data={monthly} labels={{ monthlyTrend: t.monthlyTrend, average: t.average }} />
+        <MonthlyChart data={monthly} isLoading={isLoading} labels={{ monthlyTrend: t.monthlyTrend, average: t.average }} />
       </GlassCard>
 
       <h3 style={sectionStyle}>{t.monthlyTrend}</h3>

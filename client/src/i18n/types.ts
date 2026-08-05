@@ -32,4 +32,10 @@ export interface Translations {
   retry: string;
   noData: string;
   now: string;
+  selectMonth: string;
+  tokenPrompt: string;
+  tokenInvalid: string;
+  enableNotifications: string;
+  notificationsEnabled: string;
+  installPrompt: string;
 }

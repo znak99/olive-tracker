@@ -22,3 +22,6 @@ export const RECENT_TRANSACTION_COUNT = 5;
 
 /** 월별 추이 차트에 표시할 최근 월수 */
 export const MONTHLY_CHART_COUNT = 6;
+
+/** 내역 탭의 월 선택기에 표시할 최근 월수 */
+export const MONTH_SELECTOR_COUNT = 6;

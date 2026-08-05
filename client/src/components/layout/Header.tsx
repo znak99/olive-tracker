@@ -2,24 +2,15 @@
 // components/layout/Header.tsx — 앱 헤더
 // ========================================
 
-import { useState } from 'react';
-
 interface HeaderProps {
   onRefresh: () => void;
   onToggleLang: () => void;
+  isRefreshing: boolean;
   labels: { appName: string; refresh: string; langToggle: string };
 }
 
 /** 앱 로고 + 새로고침 버튼 + 언어 토글 */
-export default function Header({ onRefresh, onToggleLang, labels }: HeaderProps) {
-  const [isSpinning, setIsSpinning] = useState(false);
-
-  const handleRefresh = () => {
-    setIsSpinning(true);
-    onRefresh();
-    setTimeout(() => setIsSpinning(false), 1200);
-  };
-
+export default function Header({ onRefresh, onToggleLang, isRefreshing, labels }: HeaderProps) {
   return (
     <div style={containerStyle}>
       {/* 로고 */}
@@ -30,13 +21,13 @@ export default function Header({ onRefresh, onToggleLang, labels }: HeaderProps)
 
       {/* 버튼 그룹 */}
       <div style={{ display: 'flex', gap: 6 }}>
-        <button style={btnStyle} onClick={handleRefresh}>
+        <button style={btnStyle} onClick={onRefresh}>
           <span style={{
             display: 'inline-block',
-            animation: isSpinning ? 'spin 0.8s linear infinite' : 'none',
+            animation: isRefreshing ? 'spin 0.8s linear infinite' : 'none',
             fontSize: 14,
           }}>↻</span>
-          {!isSpinning && <span>{labels.refresh}</span>}
+          {!isRefreshing && <span>{labels.refresh}</span>}
         </button>
         <button style={{ ...btnStyle, fontSize: 11, padding: '5px 10px' }} onClick={onToggleLang}>
           {labels.langToggle}
