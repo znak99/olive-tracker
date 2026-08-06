@@ -20,6 +20,7 @@ function runAllTests() {
     testPaymentPattern5_PurchaseAndRefundMixed,
     testPaymentPattern6_JPYFormat,
     testPaymentPattern7_Purchase_General,
+    testPaymentPattern8_ZeroAmount_Gold,
     testNonPayment1_PaymentNotice,
     testNonPayment2_CumulativeAmount,
     testNonPayment3_PaymentNotice_General,
@@ -177,6 +178,23 @@ function testPaymentPattern7_Purchase_General() {
   assertEqual(txs.length, 1, '거래 수');
   assertEqual(txs[0].amount, 6716, '금액');
   assertEqual(txs[0].cardType, CARD_TYPE_GENERAL, '카드');
+}
+
+/** 결제 패턴8: GOLD, 0엔 모의 결제 */
+function testPaymentPattern8_ZeroAmount_Gold() {
+  var body = 'Ｏｌｉｖｅ　ゴールド会員　様\n'
+    + 'ご利用カード：Ｏｌｉｖｅ　ゴールド／クレジット\n'
+    + '◇利用日：2026/08/07 12:00\n'
+    + '◇利用先：SIMULATED PAYMENT\n'
+    + '◇利用取引：買物\n'
+    + '◇利用金額：0円\n';
+
+  var txs = parseTransactions(body);
+  assertEqual(txs.length, 1, '거래 수');
+  assertEqual(txs[0].amount, 0, '0엔 금액');
+  assertEqual(txs[0].store, 'SIMULATED PAYMENT', '이용처');
+  assertEqual(txs[0].cardType, CARD_TYPE_GOLD, '카드');
+  assertEqual(txs[0].isDeclined, false, '승인거절');
 }
 
 // ========================================

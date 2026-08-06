@@ -49,3 +49,29 @@ function sendPushForNewTransactions(transactions) {
     writeLog('ERROR', 'push send failed: ' + e.message, getElapsedMs(start));
   }
 }
+
+/**
+ * 실제 결제 없이 Vpass 형식의 0엔 결제를 파싱해 Web Push 전체 경로를 점검한다.
+ * 거래 시트와 합계에는 기록하지 않으며 GAS 편집기에서 수동으로만 실행한다.
+ */
+function testSimulatedPaymentPush() {
+  var paymentDate = Utilities.formatDate(
+    new Date(),
+    Session.getScriptTimeZone(),
+    'yyyy/MM/dd HH:mm'
+  );
+  var body = 'Ｏｌｉｖｅ　ゴールド会員　様\n'
+    + 'ご利用カード：Ｏｌｉｖｅ　ゴールド／クレジット\n'
+    + '◇利用日：' + paymentDate + '\n'
+    + '◇利用先：SIMULATED PAYMENT\n'
+    + '◇利用取引：買物\n'
+    + '◇利用金額：0円\n';
+  var transactions = parseTransactions(body);
+
+  if (transactions.length !== 1 || transactions[0].amount !== 0) {
+    throw new Error('모의 결제 파싱 실패');
+  }
+
+  writeLog('TEST_PAYMENT', 'Simulated ¥0 payment parsed; sending Web Push', 0);
+  sendPushForNewTransactions(transactions);
+}
