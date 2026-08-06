@@ -21,19 +21,21 @@ function sendPushForNewTransactions(transactions) {
     return;
   }
 
-  var notifications = [];
-  for (var i = 0; i < transactions.length; i++) {
-    var tx = transactions[i];
-    var label = tx.isDeclined ? '⚠ 承認拒否' : '💳 利用';
-    notifications.push({
-      title: 'Olive Tracker',
-      body: label + ': ' + tx.store + ' ¥' + Math.abs(tx.amount).toLocaleString(),
-      url: '/'
-    });
-  }
-
   var start = new Date();
   try {
+    var summary = handleGetSummary();
+    var monthlyTotal = Number(summary.total_amount) || 0;
+    var notifications = [];
+    for (var i = 0; i < transactions.length; i++) {
+      var tx = transactions[i];
+      notifications.push({
+        title: 'Olive Flexible Pay Gold',
+        body: tx.store + ' ¥' + Math.abs(tx.amount).toLocaleString()
+          + '\n이번달 사용금액: ¥' + monthlyTotal.toLocaleString(),
+        url: '/'
+      });
+    }
+
     var res = UrlFetchApp.fetch(endpoint, {
       method: 'post',
       contentType: 'application/json',
