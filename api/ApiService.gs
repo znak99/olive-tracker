@@ -5,7 +5,7 @@
 
 /**
  * Web App의 GET 요청을 처리한다
- * action 파라미터로 분기: summary / transactions / monthly / notifications
+ * action 파라미터로 분기: summary / transactions / monthly
  * @param {Object} e - 이벤트 객체 (e.parameter.action 등)
  * @returns {TextOutput} JSON 응답
  */
@@ -32,13 +32,8 @@ function doGet(e) {
       case 'monthly':
         result = handleGetMonthly();
         break;
-      case 'notifications':
-        // lastChecked 파라미터 이후의 신규 알림만 반환
-        var lastChecked = (e.parameter.lastChecked) ? e.parameter.lastChecked : '';
-        result = getNewNotifications(lastChecked);
-        break;
       default:
-        result = { error: 'Unknown action: ' + action, validActions: ['summary', 'transactions', 'monthly', 'notifications'] };
+        result = { error: 'Unknown action: ' + action, validActions: ['summary', 'transactions', 'monthly'] };
     }
 
     return createJsonResponse(result);

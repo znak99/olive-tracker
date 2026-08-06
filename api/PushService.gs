@@ -49,16 +49,3 @@ function sendPushForNewTransactions(transactions) {
     writeLog('ERROR', 'push send failed: ' + e.message, getElapsedMs(start));
   }
 }
-
-/**
- * 실제 결제 없이 Web Push 전체 경로를 점검한다.
- * 거래 시트나 합계에는 기록하지 않으며 GAS 편집기에서 수동으로만 실행한다.
- */
-function testPush() {
-  sendPushForNewTransactions([{
-    date: getNowIso(),
-    store: 'PUSH TEST',
-    amount: 1,
-    isDeclined: false
-  }]);
-}

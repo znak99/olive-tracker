@@ -2,7 +2,7 @@
 // services/api.ts — 동일 오리진 API 호출 함수
 // ========================================
 
-import type { SummaryData, Transaction, MonthlyTotal, NotificationItem } from '../types';
+import type { SummaryData, Transaction, MonthlyTotal } from '../types';
 import { clearAppToken, getAppToken } from './token';
 
 /** 인증 실패를 호출부에서 구분하기 위한 오류 */
@@ -61,9 +61,4 @@ export async function fetchTransactions(month: string): Promise<Transaction[]> {
 /** 전체 월별 합산 조회 */
 export async function fetchMonthly(): Promise<MonthlyTotal[]> {
   return fetchApi<MonthlyTotal[]>('monthly');
-}
-
-/** 미확인 알림 조회 (lastChecked 이후 신규분) */
-export async function fetchNotifications(lastChecked: string): Promise<NotificationItem[]> {
-  return fetchApi<NotificationItem[]>('notifications', { lastChecked });
 }

@@ -34,17 +34,6 @@ export interface MonthlyTotal {
   totalAmount: number;
 }
 
-/** GAS notifications API 응답의 각 항목 */
-export interface NotificationItem {
-  id: string;
-  timestamp: string;
-  title: string;
-  body: string;
-  store: string;
-  amount: number;
-  isDeclined: boolean;
-}
-
 /** 탭 식별자 */
 export type TabId = 'home' | 'list' | 'chart';
 

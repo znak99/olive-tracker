@@ -8,7 +8,6 @@ import type { TabId, Transaction } from '../types';
 import type { Translations } from '../i18n/types';
 import { useLang } from '../hooks/useLang';
 import { useApi } from '../hooks/useApi';
-import { useNotifications } from '../hooks/useNotifications';
 import { fetchSummary, fetchTransactions, fetchMonthly, UnauthorizedError } from '../services/api';
 import { absorbTokenFromUrl, getAppToken, setAppToken } from '../services/token';
 
@@ -69,9 +68,6 @@ function AuthenticatedApp({ t, toggleLang, onUnauthorized }: AuthenticatedAppPro
   const hasSelectedMonth = useRef(false);
   const transactionCache = useRef<Record<string, Transaction[]>>({});
   const forceSelectedRefresh = useRef(false);
-
-  // 알림 폴링 활성화 (60초 간격)
-  useNotifications();
 
   // 요약과 월별 합계 API 데이터 페칭
   const summaryApi = useApi(fetchSummary, []);
